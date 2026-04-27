@@ -1,0 +1,31 @@
+# Python cache
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Environment — NEVER commit real secrets
+.env
+
+# Log files
+*.log
+*.err.log
+*.out.log
+
+# Model weights (too large — link externally in README)
+models/*
+!models/.gitkeep
+
+# Large raw datasets
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Generated results (keep .gitkeep placeholders only)
+results/plots/*
+!results/plots/.gitkeep
+results/audit_trails/*
+!results/audit_trails/.gitkeep

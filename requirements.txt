@@ -1,0 +1,17 @@
+torch
+numpy
+pandas
+scikit-learn
+shap
+lime
+alibi
+pgmpy
+networkx
+matplotlib
+seaborn
+fastapi
+uvicorn
+openai
+jupyter
+pydantic
+python-multipart

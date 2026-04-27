@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AeroXAI Frontend</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  </head>
+  <body>
+    <div class="app-container">
+      
+      <!-- FAKE SIDEBAR -->
+      <aside class="sidebar">
+        <div class="logo">✦</div>
+        <div class="nav-icons">
+          <div class="icon active"></div>
+          <div class="icon"></div>
+          <div class="icon"></div>
+          <div class="icon"></div>
+        </div>
+        <div class="bottom-icons">
+          <div class="icon"></div>
+        </div>
+      </aside>
+
+      <div class="main-content">
+        
+        <!-- HEADER -->
+        <header class="topbar">
+          <div class="header-text">
+            <h1>AIRCRAFT HEALTH DASHBOARD</h1>
+            <p>A high-fidelity monitoring system built with enterprise-grade architecture for real-time AI telemetrics.</p>
+          </div>
+          <div class="header-status">
+            <span class="status-pill" id="stream-status">Live stream idle</span>
+          </div>
+        </header>
+
+        <div class="dashboard-grid">
+          
+          <!-- ============================================== 
+               COLUMN 1: LIVE CONTROLS & COMMAND
+          ============================================== -->
+          <div class="col">
+            
+            <article class="panel">
+              <h2>LIVE ENGINE CONTROLS</h2>
+              <div class="explain-text">Choose your flight data and adjust the replay speed.</div>
+              <div class="controls">
+                <div class="grid-2">
+                  <div class="input-group">
+                    <label for="role">Your Role</label>
+                    <select id="role">
+                      <option value="pilot">Pilot</option>
+                      <option value="engineer" selected>Engineer</option>
+                      <option value="regulator">Regulator</option>
+                    </select>
+                  </div>
+                  <div class="input-group">
+                    <label for="subset">Flight Dataset</label>
+                    <select id="subset">
+                      <option value="FD001">Normal Flights</option>
+                      <option value="FD002" selected>Moderate Damage</option>
+                      <option value="FD003">Severe Damage</option>
+                      <option value="FD004">Critical Flights</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="input-group">
+                    <label for="unit-id">Engine Number</label>
+                    <input id="unit-id" type="number" min="1" placeholder="Leave blank for random" />
+                  </div>
+                  <div class="input-group">
+                    <label for="interval-ms">Playback Speed (in ms)</label>
+                    <input id="interval-ms" type="number" min="50" value="800" />
+                  </div>
+                </div>
+
+                <label>Test a Problem Scenario</label>
+                <div class="scenario-row" id="scenario-row">
+                  <span class="scenario-pill active" data-scenario="normal">Normal</span>
+                  <span class="scenario-pill" data-scenario="overheat">Overheat</span>
+                  <span class="scenario-pill" data-scenario="pressure_drop">Pressure Drop</span>
+                  <span class="scenario-pill" data-scenario="vibration_spike">Vibration Spike</span>
+                </div>
+
+                <div class="button-grid">
+                  <button id="start-live-btn" type="button">START REPLAY</button>
+                  <button id="stop-live-btn" type="button" class="secondary">STOP</button>
+                </div>
+                <div class="button-grid three">
+                  <button id="pause-live-btn" type="button" class="secondary">PAUSE</button>
+                  <button id="resume-live-btn" type="button" class="secondary">RESUME</button>
+                  <button id="refresh-fleet-btn" type="button" class="secondary">REFRESH FLEET</button>
+                </div>
+                <div class="info-line" id="stream-meta">No live stream selected.</div>
+                <span class="status-pill" id="stream-status">Live stream idle</span>
+              </div>
+            </article>
+
+            <article class="panel">
+              <h2>TEST CUSTOM DATA</h2>
+              <div class="controls">
+                <textarea id="sequence" placeholder="Insert array..."></textarea>
+                <div class="button-grid">
+                  <button id="run-btn" type="button" class="secondary">MANUAL RUN</button>
+                  <button id="load-top-risk-btn" type="button">LOAD BROKEN ENGINE</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <h2>WHAT-IF SIMULATOR</h2>
+              <div class="explain-text">Drag these sliders to see if we can save the engine from failing.</div>
+              <div class="controls">
+                <div id="slider-container" class="slider-list"></div>
+                <div class="button-grid">
+                  <button id="apply-whatif-btn" type="button">TEST CHANGES</button>
+                  <button id="reset-whatif-btn" type="button" class="secondary">RESET ALL</button>
+                </div>
+                <div class="info-line" id="whatif-summary">Wait for engine data to start...</div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <h2>DOWNLOAD DOCUMENTS</h2>
+              <div class="button-grid">
+                <button id="export-audit-btn" type="button" class="secondary">DOWNLOAD NUMBERS</button>
+                <button id="export-pdf-btn" type="button">DOWNLOAD PDF REPORT</button>
+              </div>
+            </article>
+
+          </div>
+
+          <!-- ============================================== 
+               COLUMN 2: LIVE TELEMETRY & ANALYTICS
+          ============================================== -->
+          <div class="col">
+            
+            <div class="grid-4 metrics-top">
+              <div class="metric-card danger">
+                <span class="label">Danger Level</span>
+                <span class="value" id="risk-score">0.00</span>
+              </div>
+              <div class="metric-card flight">
+                <span class="label">Flights Left</span>
+                <span class="value" id="rul">0</span>
+              </div>
+              <div class="metric-card">
+                <span class="label">Priority</span>
+                <span class="value sm" id="priority">-</span>
+              </div>
+              <div class="metric-card">
+                <span class="label">Cycle</span>
+                <span class="value sm" id="cycle-value">-</span>
+              </div>
+            </div>
+
+            <article class="panel chart-panel">
+              <div class="panel-header">
+                <h2>DANGER OVER TIME</h2>
+                <span class="info" id="truth-meta">Waiting...</span>
+              </div>
+              <div class="explain-text">A chart tracking the health of the engine as flights progress.</div>
+              <canvas id="trend-chart" height="150"></canvas>
+            </article>
+
+            <article class="panel chart-panel">
+              <h2>WARNING SIGNS (WHAT IS BREAKING?)</h2>
+              <div class="explain-text">The exact mechanical parts that are causing the danger level to go up.</div>
+              <canvas id="feature-chart" height="150"></canvas>
+            </article>
+
+            <div class="grid-2">
+              <article class="panel">
+                <h2>CONFIDENCE CHECKER</h2>
+                <div class="explain-text">Shows if the AI is absolutely sure about its prediction.</div>
+                <div class="metric-line">
+                  <span class="label">Danger Estimate:</span>
+                  <span class="val" id="risk-std">0.00</span>
+                  <span class="band" id="risk-band" style="display:none"></span>
+                </div>
+                <div class="metric-line mt-2">
+                  <span class="label">Flights Margin:</span>
+                  <span class="val" id="rul-std">0.00</span>
+                  <span class="band" id="rul-band" style="display:none"></span>
+                </div>
+              </article>
+              <article class="panel">
+                <h2>LIVE WARNINGS</h2>
+                <div class="explain-text">Real-time alerts.</div>
+                <div class="terminal" id="event-log">System idle...</div>
+              </article>
+            </div>
+
+            <article class="panel">
+              <h2>ALL ENGINES STATUS</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Engine</th>
+                      <th>Cycle</th>
+                      <th>Danger</th>
+                      <th>Flights Left</th>
+                      <th>Priority</th>
+                    </tr>
+                  </thead>
+                  <tbody id="fleet-table-body"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="panel">
+              <h2>HOW THE PROBLEM SPREADS</h2>
+              <div class="explain-text">A visual map showing how damage moves from one subsystem to others.</div>
+              <svg id="graph" style="height: 140px; margin-top: 10px;"></svg>
+            </article>
+
+          </div>
+
+          <!-- ============================================== 
+               COLUMN 3: AI INSIGHTS HUB
+          ============================================== -->
+          <div class="col">
+
+            <!-- Title for column 3 aesthetic -->
+            <h2 class="col-header">SMART AI ASSISTANT</h2>
+            
+            <article class="panel wireframe-panel">
+              <div class="wireframe-content">
+                <div class="text-side">
+                  <h2>DIGITAL TWIN (AI MODEL)</h2>
+                  <div class="metric-side mt-3">
+                    <div class="twin-stat">
+                      <span class="label">Danger Score</span>
+                      <span class="value warning" id="anomaly-score">0.00</span>
+                      <span class="limit" id="anomaly-threshold" style="font-size:0.75rem;color:#91a6bd;"></span>
+                    </div>
+                    <div class="twin-stat">
+                      <span class="label">New Problem Alert</span>
+                      <span class="value" id="anomaly-probability">0.00</span>
+                    </div>
+                  </div>
+                  <div class="explain-text mt-3" id="digital-twin-status" style="max-width: 100%;">An AI model that learned what a perfectly healthy engine looks like to catch brand-new problems.</div>
+                </div>
+                <div class="image-side">
+                  <img src="digital_twin.png" alt="3D Engine Wireframe" class="engine-wireframe" />
+                </div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <h2>MONEY SAVER CALCULATOR</h2>
+              <div class="explain-text">Shows how much money you save by fixing the engine right away vs later.</div>
+              <div class="cost-gauges">
+                <div class="gauge">
+                  <span class="g-val" id="cost-now">₹0</span>
+                  <span class="g-label">Fix Now</span>
+                </div>
+                <div class="gauge">
+                  <span class="g-val" id="cost-defer">₹0</span>
+                  <span class="g-label">Wait Cost</span>
+                </div>
+                <div class="gauge">
+                  <span class="g-val" id="cost-savings">₹0</span>
+                  <span class="g-label">Savings</span>
+                </div>
+                <div class="gauge">
+                  <span class="g-val" id="cost-action" style="font-size: 0.8rem; line-height: 1.2;">-</span>
+                  <span class="g-label">Move</span>
+                </div>
+              </div>
+              <p class="cost-footer mt-2" id="cost-summary">Waiting to scan money options...</p>
+            </article>
+
+            <article class="panel">
+              <h2>HOW TO FIX THIS ENGINE</h2>
+              <div class="terminal" id="counterfactual-text">Waiting to run...</div>
+            </article>
+
+            <article class="panel">
+              <h2>FULL AI SUMMARY REPORT</h2>
+              <div class="terminal" id="explanation-text">Waiting to run...</div>
+            </article>
+
+            <article class="panel chat-panel">
+              <h2>CHAT WITH YOUR ENGINE</h2>
+              <div class="explain-text">Ask the smart AI any questions about why the engine is breaking.</div>
+              <div class="chat-wrapper">
+                <div class="chat-log" id="chat-log">
+                  <div class="chat-msg ai">Hello. I am your Engine Health Co-Pilot. Ask me anything about the data.</div>
+                </div>
+                <div class="chat-input-area">
+                  <textarea id="chat-question" placeholder="Ask Co-Pilot..."></textarea>
+                  <button id="chat-send-btn" type="button">SEND</button>
+                  <button id="chat-clear-btn" type="button" class="icon-btn">🗑</button>
+                </div>
+              </div>
+            </article>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
